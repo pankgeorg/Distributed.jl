@@ -26,6 +26,9 @@ include(joinpath(Sys.BINDIR, "..", "share", "julia", "test", "testenv.jl"))
         1
     end
 
+if Sys.KERNEL === :WASI
+    append!(test_exeflags.exec, ["--compiled-modules=yes", "--pkgimages=no"])
+end
 addprocs_with_testenv(4)
 @test nprocs() == 5
 
@@ -39,7 +42,13 @@ addprocs_with_testenv(4)
 end
 
 # cause precompilation of TestPkg to avoid race condition
-Base.compilecache(Base.identify_package("TestPkg"))
+if Sys.KERNEL === :WASI
+    cacheflags = Base.CacheFlags(; use_pkgimages=false)
+    cache, object = Base.compilecache(Base.identify_package("TestPkg"); flags=`--pkgimages=no`, cacheflags)
+    @test isfile(cache) && object === nothing
+else
+    Base.compilecache(Base.identify_package("TestPkg"))
+end
 
 @everywhere using TestPkg
 @everywhere using TestPkg

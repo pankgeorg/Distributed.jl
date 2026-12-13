@@ -15,7 +15,8 @@ end
 include(joinpath(Sys.BINDIR, "..", "share", "julia", "test", "testenv.jl"))
 disttestfile = joinpath(@__DIR__, "distributed_exec.jl")
 
-@testset let cmd = `$test_exename $test_exeflags $disttestfile`
+cache_flags = Sys.KERNEL === :WASI ? `--compiled-modules=yes --pkgimages=no` : ``
+@testset let cmd = `$test_exename $test_exeflags $cache_flags $disttestfile`
     @test success(pipeline(cmd; stdout=stdout, stderr=stderr)) && ccall(:jl_running_on_valgrind,Cint,()) == 0
 end
 
